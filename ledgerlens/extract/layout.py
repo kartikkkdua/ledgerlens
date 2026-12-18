@@ -70,9 +70,22 @@ def _split_merged(lines: list[Line]) -> list[Line]:
     line. Split it so the note is its own (handwritten) line."""
     out: list[Line] = []
     for ln in lines:
-        ink = [w for w in ln.words if w.ink]
-        printed = [w for w in ln.words if not w.ink]
-        if ink and printed and len(printed) >= 2:
+        ws = sorted(ln.words, key=lambda w: w.x0)
+        punct = [not any(ch.isalnum() for ch in w.text) for w in ws]
+        # punctuation between two ink words belongs to the note ("Recheck freight - hold")
+        ink_idx = [i for i, w in enumerate(ws) if w.ink]
+        if ink_idx:
+            for i in range(ink_idx[0], ink_idx[-1] + 1):
+                if punct[i]:
+                    ws[i].ink = ws[i].ink or "color"
+        ink = [w for w in ws if w.ink]
+        printed = [w for w in ws if not w.ink]
+        flags = [bool(w.ink) for w in ws]
+        # one contiguous run of ink on a mostly printed line = a note over print;
+        # interleaved ink and print is a handwritten line some words of which
+        # were not recognised as ink, and stays whole
+        runs = sum(1 for a, b in zip([False] + flags, flags) if b and not a)
+        if ink and len(printed) >= 3 and len(ink) < len(printed) and runs == 1:
             out.append(Line(words=printed))
             out.append(Line(words=ink))
         else:

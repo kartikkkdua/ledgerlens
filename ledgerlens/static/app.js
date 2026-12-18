@@ -440,7 +440,7 @@ function answerCard(r, client) {
     for (const res of r.facts.results) {
       const t = h("table", { class: "facts" }, h("tr", {}, h("th", {}, "Role"), h("th", {}, "Name"), h("th", {}, "GSTIN"), h("th", {}, "Evidence")));
       for (const row of res.rows) t.appendChild(h("tr", {}, h("td", {}, row.role), h("td", {}, row.name || "—"), h("td", { class: "mono" }, row.gstin || (row.role === "manufacturer" ? "not established" : "—")),
-        h("td", {}, ...row.citations.map((c) => h("a", { class: "cite", href: c.link, title: c.anchor }, `${c.what} (${c.filename} p.${c.page})`)))));
+        h("td", {}, ...row.citations.map((c) => h("span", {}, h("a", { class: "cite", href: c.link, title: `${c.anchor} · ${c.source} · confidence ${c.confidence}` }, `${c.what} (${c.filename} p.${c.page})`), c.verify ? badge("review", "OCR: verify") : null)))));
       card.appendChild(h("div", {}, h("b", {}, `“${res.subject}”`), res.document ? h("span", { class: "muted" }, ` — ${res.document.filename}`) : null, t,
         ...(res.notes || []).map((n) => h("div", { class: "muted", style: "font-size:13px" }, "↳ " + n))));
     }

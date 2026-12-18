@@ -54,9 +54,10 @@ def product_phrases(q: str) -> list[str]:
 def _cite(doc: dict, client_id: str, ev: dict | None, what: str) -> dict | None:
     if not ev:
         return None
+    verify = "ocr" in (ev.get("source") or "") and (ev.get("confidence") or 0) < 85
     return {"document_id": doc["id"], "filename": doc["filename"], "doc_type": doc["doc_type"], "page": ev["page"],
             "bbox": ev.get("bbox"), "anchor": ev.get("anchor"), "confidence": ev.get("confidence"),
-            "source": ev.get("source"), "what": what,
+            "source": ev.get("source"), "what": what, "verify": verify,
             "link": f"#/c/{client_id}/d/{doc['id']}/p/{ev['page']}" + (
                 "?hl=" + ",".join(str(x) for x in ev["bbox"]) if ev.get("bbox") else "")}
 
@@ -189,11 +190,10 @@ def answer_facts(firm_id: str, client_id: str, q: str, document_ids: list[str] |
                         notes.append(f"{seller['gstin']} on the bill belongs to the seller {seller['name']}, "
                                      f"not to the manufacturer {manu['name']}.")
                 elif seller and norm_name(seller["name"]) == norm_name(manu["name"]):
-                    m_row["gstin"], m_row["gstin_valid"] = seller["gstin"], seller["gstin_valid"]
-                    m_row["citations"] += [c for c in (
-                        _cite(main, client_id, seller["citations"].get("gstin"), "seller GSTIN (same legal name)"),) if c]
-                    notes.append(f"The manufacturer printed on the bill has the same legal name as the seller, "
-                                 f"so the seller's GSTIN applies.")
+                    # same legal name, but no document prints a GSTIN *for the manufacturer*: say so, don't attach
+                    notes.append(f"The manufacturer named on the bill, {manu['name']}, has the same legal name as the "
+                                 f"seller. The bill prints GSTIN {seller['gstin'] or '(none)'} for the seller; no "
+                                 f"document prints a GSTIN for the manufacturer itself.")
                 else:
                     notes.append(f"Manufacturer {manu['name']} is a different entity from the seller. Its GSTIN is "
                                  f"not found in the indexed documents (no registration record for that name); "

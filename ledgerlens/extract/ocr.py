@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+import numpy as np
 import pytesseract
 from PIL import Image, ImageOps
 
@@ -214,7 +215,128 @@ def ocr_image(img: Image.Image) -> OcrPage:
             lines[i] = alt
     if color is not None:
         _mark_ink(color, lines)
+        words = [w for ln in lines for w in ln]
+        ink_share = sum(1 for w in words if w.ink) / max(1, len(words))
+        # pen notes on a printed page: re-read the ink alone. A page written mostly
+        # by hand (a register) keeps its first reading, whose table rows are intact.
+        if 0 < ink_share < 0.3:
+            lines = _reread_ink(color, lines, rereads)
+        lines = _drop_overlapping_ink(lines)
     return OcrPage(width=img.width, height=img.height, rotation=rot, lines=lines, image=img, rereads=rereads)
+
+
+def _drop_overlapping_ink(lines: list[list[Word]]) -> list[list[Word]]:
+    """Two readings of the same pen note (e.g. a fragment from the first pass
+    and a full re-read) appear as overlapping ink lines; keep the more
+    confident one."""
+    def box(ln):
+        return min(w.x0 for w in ln), min(w.y0 for w in ln), max(w.x1 for w in ln), max(w.y1 for w in ln)
+
+    ink_lines = [i for i, ln in enumerate(lines) if all(w.ink for w in ln)]
+    drop = set()
+    for i in ink_lines:
+        for j in ink_lines:
+            if i >= j or i in drop or j in drop:
+                continue
+            a, b = box(lines[i]), box(lines[j])
+            ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+            iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+            small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])) or 1
+            ti = {re.sub(r"\W", "", w.text.lower()) for w in lines[i]}
+            tj = {re.sub(r"\W", "", w.text.lower()) for w in lines[j]}
+            same_words = {t for t in ti & tj if len(t) >= 3}
+            if ix * iy / small > 0.5 and same_words:
+                ci = sum(w.conf for w in lines[i]) / len(lines[i]) + len(lines[i])
+                cj = sum(w.conf for w in lines[j]) / len(lines[j]) + len(lines[j])
+                drop.add(i if ci < cj else j)
+    return [ln for k, ln in enumerate(lines) if k not in drop]
+
+
+def _ink_segments(blue: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Boxes (x0, y0, x1, y1) of runs of blue pen strokes: rows with ink form
+    bands, wide horizontal gaps split a band into segments. Filled blue-ish
+    areas (printed banners) are dense and skipped; strokes are sparse."""
+    ink = blue >= 25
+    rows = ink.sum(1)
+    bands: list[list[int]] = []
+    start = None
+    for y, v in enumerate(rows):
+        if v > 3 and start is None:
+            start = y
+        elif v <= 3 and start is not None:
+            if y - start > 8:
+                if bands and start - bands[-1][1] < 15:
+                    bands[-1][1] = y
+                else:
+                    bands.append([start, y])
+            start = None
+    segs = []
+    for s, e in bands:
+        xs = np.where(ink[s:e].sum(0) > 0)[0]
+        if not len(xs):
+            continue
+        st = pv = xs[0]
+        for x in list(xs[1:]) + [None]:
+            if x is None or x - pv > 60:
+                if pv - st >= 20 and ink[s:e, st:pv + 1].mean() <= 0.35:
+                    segs.append((int(st), int(s), int(pv), int(e)))
+                if x is not None:
+                    st = x
+            if x is not None:
+                pv = x
+    return segs
+
+
+def _reread_ink(rgb: Image.Image, lines: list[list[Word]], rereads: dict[int, str]) -> list[list[Word]]:
+    """Pen notes written over printed text confuse a normal OCR pass. For each
+    run of blue strokes whose current reading is weak, OCR the ink alone: the
+    image is reduced to its 'blueness' (blue minus the larger of red/green), so
+    black print and white paper vanish and only the pen remains. The new
+    reading replaces the old one only if it is clearly more confident."""
+    a = np.asarray(rgb).astype(np.int16)
+    blue = (a[..., 2] - np.maximum(a[..., 0], a[..., 1])).clip(0, 255)
+    budget = config.OCR_REREAD_LINES_PER_PAGE
+    for x0, y0, x1, y1 in _ink_segments(blue):
+        if budget <= 0:
+            break
+        inside = [(i, w) for i, ln in enumerate(lines) for w in ln
+                  if w.ink and x0 - 20 <= w.xc <= x1 + 20 and y0 - 15 <= w.yc <= y1 + 15]
+        if not inside:
+            continue
+        old_conf = sum(w.conf for _, w in inside) / len(inside)
+        # share of the pen run the current words cover: fragments ("Rechec") read
+        # confidently are still an incomplete reading of the note
+        covered = sum(w.x1 - w.x0 for _, w in inside) / max(1, x1 - x0)
+        if old_conf >= 85 and covered >= 0.7:
+            continue
+        budget -= 1
+        pad = max(10, int(0.3 * (y1 - y0)))
+        cy0, cy1 = max(0, y0 - pad), min(rgb.height, y1 + pad)
+        cx0, cx1 = max(0, x0 - 20), min(rgb.width, x1 + 20)
+        chan = Image.fromarray((255 - np.clip(blue[cy0:cy1, cx0:cx1] * 3, 0, 255)).astype(np.uint8))
+        new, new_conf = [], 0.0
+        for target in (60, 90):  # pen strokes scaled to 60 or 90 px; keep the surer reading
+            sc = min(4.0, max(0.5, target / max(1, y1 - y0)))
+            im = ImageOps.expand(ImageOps.autocontrast(
+                chan.resize((int(chan.width * sc), int(chan.height * sc)), Image.LANCZOS)), 24, fill=255)
+            d = _data(im, 7)
+            cand = [Word(cx0 + (d["left"][i] - 24) / sc, cy0 + (d["top"][i] - 24) / sc,
+                         cx0 + (d["left"][i] + d["width"][i] - 24) / sc, cy0 + (d["top"][i] + d["height"][i] - 24) / sc,
+                         t.strip(), max(float(d["conf"][i]), 0.0), "color")
+                    for i, t in enumerate(d["text"]) if t.strip()]
+            c = sum(w.conf for w in cand) / len(cand) if cand else 0.0
+            if c > new_conf:
+                new, new_conf = cand, c
+        if not (new_conf >= old_conf + 5 or (covered < 0.7 and new_conf >= 50)):
+            continue
+        old_text = " ".join(w.text for _, w in inside)
+        drop = {id(w) for _, w in inside}
+        lines = [[w for w in ln if id(w) not in drop] for ln in lines]
+        lines = [ln for ln in lines if ln]
+        lines.append(new)
+        lines.sort(key=lambda ws: (min(w.y0 for w in ws) + max(w.y1 for w in ws)) / 2)
+        rereads[lines.index(new)] = old_text
+    return lines
 
 
 def _mark_ink(rgb: Image.Image, lines: list[list[Word]]) -> None:

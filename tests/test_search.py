@@ -59,6 +59,7 @@ def test_steel_question_differs_between_juniper_and_meridian(world):
     mr = {row["role"]: row for row in m["facts"]["results"][0]["rows"]}
     assert jr["seller (supplier / billed from)"]["name"] == "Northforge Steelworks"
     assert jr["manufacturer"]["name"] == "Northforge Steelworks"
+    assert jr["manufacturer"]["gstin"] is None  # only the seller's GSTIN is printed; not borrowed
     assert mr["seller (supplier / billed from)"]["name"] == "Rivetlane Metals Distribution"
     assert mr["seller (supplier / billed from)"]["gstin"] == "05DEMOX0071R1ZX"
     assert mr["manufacturer"]["name"] == "Arcbeam Rolling Works"

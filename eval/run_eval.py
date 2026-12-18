@@ -31,7 +31,12 @@ from make_samples import unfamiliar_invoice  # noqa: E402
 FIX = ROOT / "fixtures"
 RESULTS: list[dict] = []
 DEADLINE_Q = "What is the claim deadline for a delayed temperature-controlled shipment?"
-STEEL_Q = "Who supplied our steel, who manufactured it, and what GSTIN belongs to the manufacturer?"
+STEEL_Q = ("Who supplied our steel, who manufactured it, and what GSTIN belongs to the manufacturer? "
+           "Cite the supplier's bill and the manufacturer's registration separately.")
+JUNIPER_Q = "Who supplied our steel stock, timber and safety shoes? What GSTIN is listed for the timber supplier?"
+CEDAR_COMBINED_Q = ("What is the claim deadline for a delayed temperature-controlled shipment? Does the service "
+                    "notice state a different deadline, or does the agreement supply it?")
+CLEANUP: list = []  # (user, document_id) uploaded by the eval, deleted at the end
 
 
 def record(cid, area, inp, expected, observed, ok, note=""):
@@ -152,14 +157,15 @@ def run(base: str, password: str) -> None:
         return f"{x['number']}, {x['vendor']}, {x['currency']}, rows={rows}, checks={[c['status'] for c in x['reconciliation']['checks']]}", ok, ""
 
     @check("E2", "extraction", "Pine Studio (firm B) / 03_scanned_invoice.png (scan)",
-           "QP-2026-031; rows 2,160 + 600 + 480 = 3,240; printed total 3,250 kept; mismatch of 10.00 reported; pen note flagged")
+           "QP-2026-031; rows 2,160 + 600 + 480 = 3,240; printed total 3,250 kept; mismatch of 10.00 reported; pen note 'Recheck freight' read, scribble flagged illegible")
     def _():
         e = solo.extraction(solo.doc(pine, "03_scanned_invoice.png")["id"])
         x = e["invoice"]
         c = next(c for c in x["reconciliation"]["checks"] if c["check"] == "total")
         notes = [w["text_read"] for w in e["warnings"] if w["code"] == "handwritten_note"]
         ok = (x["number"] == "QP-2026-031" and [i["amount"] for i in x["line_items"]] == [2160, 600, 480]
-              and c["status"] == "mismatch" and c["printed"] == 3250 and abs(c["difference"] - 10) < 0.01 and notes)
+              and c["status"] == "mismatch" and c["printed"] == 3250 and abs(c["difference"] - 10) < 0.01
+              and any(n.lower().startswith("recheck freight") for n in notes))
         return f"{x['number']}, amounts={[i['amount'] for i in x['line_items']]}, computed={c['computed']}, printed={c['printed']}, status={c['status']}, handwritten notes read={notes}", ok, ""
 
     @check("E3", "extraction", "Juniper / 02_timber_handwritten_scan.pdf (2-page scan, pen notes)",
@@ -169,12 +175,14 @@ def run(base: str, password: str) -> None:
         x = e["invoice"]
         c = {c["check"]: c for c in x["reconciliation"]["checks"]}
         seller = next(p for p in e["parties"] if p["role"] == "seller")
-        hand = sum(1 for w in e["warnings"] if w["code"] == "handwritten_note")
+        notes = [(w["page"], w["text_read"], w["confidence"]) for w in e["warnings"] if w["code"] == "handwritten_note"]
+        read = any("recheck" in t.lower() and "freight" in t.lower() for _, t, _ in notes)
         ok = (len(x["line_items"]) == 24 and c["rows vs subtotal"]["status"] == "ok"
-              and abs(c["total"]["difference"] - 75) < 0.01 and seller["gstin"] == "05DEMOX0205T1ZX" and hand > 0)
+              and abs(c["total"]["difference"] - 75) < 0.01 and seller["gstin"] == "05DEMOX0205T1ZX" and read)
         return (f"rows={len(x['line_items'])}, rows vs subtotal={c['rows vs subtotal']['status']}, total difference="
-                f"{c['total']['difference']:.2f}, seller GSTIN={seller['gstin']} (OCR read {seller.get('gstin_raw')}), "
-                f"handwritten notes flagged={hand}"), ok, "GSTIN on page 1 is misread by OCR; the cleanly read copy on page 2 is used and flagged for review"
+                f"{c['total']['difference']:.2f}, seller GSTIN={seller['gstin']} (page-1 OCR read {seller.get('gstin_raw')}), "
+                f"pen notes read={notes}"), ok, ("the note is read word for word only in part ('halt for veview'); it is "
+                                                 "flagged Ambiguous for review. The page-1 GSTIN is misread, so the page-2 copy is used, flagged")
 
     @check("E4", "extraction", "Meridian / 04_GST_sectionwise_invoice_register.pdf (7 pages)",
            "173 rows, header columns kept per row, B2B / AMEND / B2C sections present")
@@ -186,13 +194,28 @@ def run(base: str, password: str) -> None:
         return f"rows={len(rows)}, sections={secs}, first row={first}", len(rows) == 173 and {"B2B", "AMEND", "B2C"} <= set(secs), ""
 
     @check("E5", "extraction", "Lab / timber_invoice_handwritten_rotated.jpg (photo turned 90°)",
-           "page turned upright; 16 rows; page subtotal 139,876 reconciles")
+           "page turned upright; 16 rows; page subtotal 139,876 reconciles; pen note 'Recheck freight - hold for review' read")
     def _():
         e = owner.extraction(owner.doc(lab, "timber_invoice_handwritten_rotated.jpg")["id"])
         x = e["invoice"]
         c = x["reconciliation"]["checks"]
-        return (f"rotation={e['pages'][0]['rotation']}, rows={len(x['line_items'])}, checks={[(k['check'], k['status']) for k in c]}",
-                e["pages"][0]["rotation"] in (90, 270) and len(x["line_items"]) == 16 and all(k["status"] == "ok" for k in c), "")
+        notes = [(w["text_read"], w["confidence"]) for w in e["warnings"] if w["code"] == "handwritten_note"]
+        read = any("recheck freight" in t.lower() and "hold" in t.lower() for t, _ in notes)
+        return (f"rotation={e['pages'][0]['rotation']}, rows={len(x['line_items'])}, checks={[(k['check'], k['status']) for k in c]}, pen notes={notes}",
+                e["pages"][0]["rotation"] in (90, 270) and len(x["line_items"]) == 16 and all(k["status"] == "ok" for k in c) and read, "")
+
+    @check("E7", "extraction", "Meridian / 03_manufacturer_registration_scan.pdf (scan with pen note)",
+           "registrant Arcbeam Rolling Works, alias Arcbeam Industrial Steel, GSTIN 05DEMOX0105A1ZX (OCR-normalised, flagged); pen note 'Manufacturer copy - not the seller' read with its key words (manufacturer, seller) and flagged for review")
+    def _():
+        e = owner.extraction(owner.doc(mer, "03_manufacturer_registration_scan.pdf")["id"])
+        reg = next(p for p in e["parties"] if p["role"] == "registrant")
+        notes = [(w["text_read"], w["confidence"], w["severity"]) for w in e["warnings"] if w["code"] == "handwritten_note"]
+        flagged = [w["code"] for w in e["warnings"] if w["code"].startswith("ocr_value")]
+        ok = (reg["name"] == "Arcbeam Rolling Works" and "Arcbeam Industrial Steel" in reg["aliases"]
+              and reg["gstin"] == "05DEMOX0105A1ZX"
+              and any("manufacturer" in t.lower() and "seller" in t.lower() and sev == "review" for t, _, sev in notes))
+        return (f"registrant={reg['name']} aliases={reg['aliases']} GSTIN={reg['gstin']} (raw {reg.get('gstin_raw')}, flags {flagged}), "
+                f"pen notes={notes}"), ok, "exact wording varies by Tesseract build ('not' / 'vot'); the note is always flagged for review"
 
     sample, meta = unfamiliar_invoice()
 
@@ -200,6 +223,7 @@ def run(base: str, password: str) -> None:
            "vendor, number, date, USD, 3 rows, blank quantity -> null (not 0), VAT and total reconcile")
     def _():
         up = owner.upload(lab, f"{meta['number']}.pdf", sample)
+        CLEANUP.append((owner, up["document_id"]))
         owner.wait(up["document_id"])
         x = owner.extraction(up["document_id"])["invoice"]
         q = [i["quantity"] for i in x["line_items"]]
@@ -236,17 +260,49 @@ def run(base: str, password: str) -> None:
         return f"status={r['answer']['status']}, text=\"{r['answer']['text'][:60]}\", why={r.get('closest_miss', {}).get('why_not_used')}", r["answer"]["status"] == "not_found" and not r["evidence"], ""
 
     @check("R4", "retrieval + tenancy", f"'{STEEL_Q}' asked by Maya in Juniper and by Dev in Meridian (separate sessions)",
-           "Juniper: seller = manufacturer = Northforge Steelworks. Meridian: seller Rivetlane (GSTIN 05DEMOX0071R1ZX), manufacturer Arcbeam with GSTIN 05DEMOX0105A1ZX cited from the registration record")
+           "Juniper: seller = manufacturer = Northforge Steelworks (manufacturer GSTIN not attached: only the seller's is printed). Meridian: seller Rivetlane (GSTIN 05DEMOX0071R1ZX, cited to the bill), manufacturer Arcbeam with GSTIN 05DEMOX0105A1ZX cited to the registration record")
     def _():
         j = {r["role"]: r for r in maya.ask(jun, STEEL_Q)["facts"]["results"][0]["rows"]}
         m = {r["role"]: r for r in dev.ask(mer, STEEL_Q)["facts"]["results"][0]["rows"]}
         S, M = "seller (supplier / billed from)", "manufacturer"
         reg_cited = any(c["filename"] == "03_manufacturer_registration_scan.pdf" for c in m[M]["citations"])
-        ok = (j[S]["name"] == j[M]["name"] == "Northforge Steelworks" and m[S]["name"] == "Rivetlane Metals Distribution"
+        ok = (j[S]["name"] == j[M]["name"] == "Northforge Steelworks" and j[M]["gstin"] is None
+              and any(c["filename"] == "01_steel_distributor_invoice.pdf" for c in m[S]["citations"])
+              and m[S]["name"] == "Rivetlane Metals Distribution"
               and m[S]["gstin"] == "05DEMOX0071R1ZX" and m[M]["name"] == "Arcbeam Rolling Works"
               and m[M]["gstin"] == "05DEMOX0105A1ZX" and reg_cited)
         return (f"Juniper: seller {j[S]['name']} / manufacturer {j[M]['name']}; Meridian: seller {m[S]['name']} ({m[S]['gstin']}) / "
                 f"manufacturer {m[M]['name']} ({m[M]['gstin']}, registration cited={reg_cited})"), ok, "the documents differ: Juniper bought from the mill itself, Meridian from a distributor"
+
+    @check("R5", "retrieval", f"Juniper (Maya): '{JUNIPER_Q}'",
+           "steel stock: Northforge Steelworks; timber: Cedarline Timber Company, GSTIN 05DEMOX0205T1ZX; safety shoes: Dockstep Industrial Footwear (seller) and Lockstep Footwear Works (manufacturer, GSTIN not established); bill-to Juniper Transit kept separate")
+    def _():
+        r = maya.ask(jun, JUNIPER_Q, use_cache=False)
+        by = {x["subject"]: {row["role"]: row for row in x["rows"]} for x in r["facts"]["results"]}
+        S, M, B = "seller (supplier / billed from)", "manufacturer", "bill-to (buyer)"
+        ok = (by.get("steel stock", {}).get(S, {}).get("name") == "Northforge Steelworks"
+              and by.get("timber", {}).get(S, {}).get("name") == "Cedarline Timber Company"
+              and by["timber"][S]["gstin"] == "05DEMOX0205T1ZX"
+              and by.get("safety shoes", {}).get(S, {}).get("name") == "Dockstep Industrial Footwear"
+              and by["safety shoes"][M]["name"] == "Lockstep Footwear Works" and by["safety shoes"][M]["gstin"] is None
+              and all(v[B]["name"] == "Juniper Transit" for v in by.values()))
+        verify = [c["what"] for c in by["timber"][S]["citations"] if c.get("verify")]
+        return (f"{ {k: (v[S]['name'], v[S]['gstin'], v.get(M, {}).get('name'), v.get(M, {}).get('gstin')) for k, v in by.items()} }; "
+                f"timber GSTIN citations marked verify: {verify}"), ok, "the timber GSTIN comes from a scan and is marked for verification"
+
+    @check("R6", "retrieval", f"Cedar (Maya), combined question: '{CEDAR_COMBINED_Q}'",
+           "agreement p.13 §13.2 (14 days) first; notice passage saying it does not state the deadline; p.1 30-day clause shown as a conflict")
+    def _():
+        r = maya.ask(ced, CEDAR_COMBINED_Q, use_cache=False)
+        top = r["evidence"][0]
+        by = {b["document_type"]: b["passage"] for b in r["by_document"] if b["passage"]}
+        n = by.get("notice") or {}
+        conf = r["conflicts"] or {}
+        ok = (top["page"] == 13 and "within 14" in top["text"]
+              and "does not change or state" in (n.get("text", "") + n.get("context", ""))
+              and any(p["page"] == 1 and "30 calendar days" in p["text"] for p in conf.get("passages", [])))
+        return (f"top p.{top['page']}: \"{top['text'][:70]}…\"; notice p.{n.get('page')} says it does not state the deadline="
+                f"{'does not change or state' in (n.get('text', '') + n.get('context', ''))}; conflicts: {conf.get('summary')}"), ok, ""
 
     # --------------------------------------------------------------- cache
     @check("C1", "reuse (cache)", "same Juniper question twice, then a new Juniper document becomes ready, then the question again",
@@ -272,6 +328,7 @@ def run(base: str, password: str) -> None:
     def _():
         data, m3 = unfamiliar_invoice()
         up = owner.upload(lab, f"{m3['number']}.pdf", data, simulate="transient_once:index")
+        CLEANUP.append((owner, up["document_id"]))
         d = owner.wait(up["document_id"])
         ev = [e["event"] for e in d["events"] if e["stage"] == "index"]
         idx = next(j for j in d["jobs"] if j["stage"] == "index")
@@ -283,9 +340,11 @@ def run(base: str, password: str) -> None:
         seed = int(time.time())
         data, m4 = unfamiliar_invoice(seed=seed)
         clean = owner.upload(lab, f"clean-{m4['number']}.pdf", data)
+        CLEANUP.append((owner, clean["document_id"]))
         owner.wait(clean["document_id"])
         data2, m5 = unfamiliar_invoice(seed=seed + 1)  # same layout and rows, different invoice number
         up = owner.upload(lab, f"partial-{m5['number']}.pdf", data2, simulate="partial_once:index")
+        CLEANUP.append((owner, up["document_id"]))
         d = owner.wait(up["document_id"])
         ev = [(e["stage"], e["event"], e["detail"]) for e in d["events"]]
         crash = next((x[2] for x in ev if x[1] == "retry_scheduled"), "")
@@ -357,6 +416,15 @@ def run(base: str, password: str) -> None:
         return f"clients={names}, Cedar -> {r1}, create client -> {r2}", names == ["Juniper Transit"] and r1 == 403 and r2 == 403, ""
 
 
+def cleanup() -> None:
+    for user, doc_id in CLEANUP:
+        try:
+            user.wait(doc_id, timeout=60)
+            user.c.delete(f"/api/documents/{doc_id}")
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def write_report(base: str) -> None:
     out = ROOT / "eval" / "out"
     out.mkdir(parents=True, exist_ok=True)
@@ -379,6 +447,9 @@ if __name__ == "__main__":
     ap.add_argument("--password", default=os.environ.get("LL_DEMO_PASSWORD", "eval-demo-password"))
     a = ap.parse_args()
     base = a.base_url or start_local(a.password)
-    run(base, a.password)
+    try:
+        run(base, a.password)
+    finally:
+        cleanup()  # leave the demo as it was: the eval's own uploads are removed
     write_report(base)
     sys.exit(0 if all(r["result"] == "PASS" for r in RESULTS) else 1)

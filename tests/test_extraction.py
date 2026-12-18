@@ -93,11 +93,27 @@ def test_register_keeps_all_173_rows_with_headers():
     assert {"B2B", "AMEND", "B2C"} <= sections
 
 
-def test_registration_scan_parties_and_alias():
+def test_registration_scan_parties_alias_and_pen_note():
     r = run("02_Meridian_Venue_Works/03_manufacturer_registration_scan.pdf")
     reg = next(p for p in r["parties"] if p["role"] == "registrant")
     assert reg["name"] == "Arcbeam Rolling Works" and "Arcbeam Industrial Steel" in reg["aliases"]
     assert reg["gstin"] == "05DEMOX0105A1ZX"
+    notes = [(w["text_read"].lower(), w["severity"]) for w in r["warnings"] if w["code"] == "handwritten_note"]
+    assert any("manufacturer" in t and "seller" in t and sev == "review" for t, sev in notes), notes
+
+
+def test_pen_note_over_printed_text_is_read_from_the_ink():
+    r = run("04_OCR_And_Recovery/timber_invoice_handwritten_page.png")
+    notes = [(w["text_read"].lower(), w["confidence"]) for w in r["warnings"] if w["code"] == "handwritten_note"]
+    assert any("recheck freight" in t and "hold" in t and "review" in t for t, _ in notes), notes
+
+
+def test_handwritten_register_keeps_its_rows():
+    r = run("03_Cedar_Fulfilment/03_mixed_packet_handwritten_receiving_log.pdf")
+    assert [p["method"] for p in r["pages"]] == ["text_layer", "ocr"]
+    rows = [row for t in r["tables"] if t["page"] == 2 for row in t["rows"]]
+    assert len(rows) == 14
+    assert any(w["code"] == "handwritten_table" for w in r["warnings"])
 
 
 def test_agreement_sections_have_clause_paths():

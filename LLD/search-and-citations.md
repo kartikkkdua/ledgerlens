@@ -53,8 +53,9 @@ These questions are triggered by supply, manufacture, GSTIN or bill-to wording. 
 3. **Report the parties of each bill.** Seller (name and GSTIN, cited to the seller box), bill-to, and manufacturer (cited to the `Manufacturer:` line). An invoice and a credit note from the same seller are merged.
 4. **Resolve the manufacturer's GSTIN.**
    1. A `registrant` whose legal name or trade-name alias equals the manufacturer's name: use its GSTIN, cited to the registration record.
-   2. Else, if the manufacturer's legal name equals the seller's: use the seller's GSTIN, and say so.
+   2. Else, if the manufacturer's legal name equals the seller's: the manufacturer's GSTIN stays *not established*. A note says the bill prints that GSTIN for the seller, which has the same legal name.
    3. Else: GSTIN *not established*. The seller's GSTIN is never reused for the manufacturer, and the note says whose GSTIN the bill shows.
+5. **Mark weak readings.** A citation whose value was read by OCR with confidence under 85 is marked `verify: true`. The UI shows it with an "OCR: verify" badge.
 
 ## Conflicts and amendments
 

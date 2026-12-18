@@ -10,7 +10,7 @@ Every page becomes a list of **words with boxes and confidences**. Everything af
 |---|---|---|---|
 | Clean text PDF page (text layer of at least 40 characters) | PyMuPDF `get_text("words")`: exact text and coordinates, no OCR | none | confidence 100 |
 | Dense table (text or scan) | same word source | the layout pass detects the header and assigns each word to a column using gutters between header cells; rows keep the header's column order; summary lines end the table | per cell |
-| Scanned page, photo, PNG or JPEG | Tesseract 5 `image_to_data` | orientation (OSD, else try four rotations); upscale towards about 300 dpi; uniform-block pass (psm 6) for tables; sparse-text recall pass for large titles and banners; single-line re-read of weak lines; pen-ink detection | per word; review and illegible flags |
+| Scanned page, photo, PNG or JPEG | Tesseract 5 `image_to_data` | orientation (OSD, else try four rotations); upscale towards about 300 dpi; uniform-block pass (psm 6) for tables; sparse-text recall pass for large titles and banners; single-line re-read of weak lines; pen-ink detection; ink-only re-read of pen notes | per word; review and illegible flags |
 | Mixed page (text layer plus large pictures) | text layer, and OCR of the picture areas only | words already covered by the text layer are dropped | as above |
 
 **Why one pipeline suits all three.** The decisions that matter (which column a number belongs to, which box a GSTIN sits in, which rows add up to which total) depend on geometry, not on how the words were obtained. Keeping one layout and field pass means:
@@ -76,10 +76,18 @@ A timeout or a missing binary raises `OcrUnavailable`, which the job runner trea
 | Unparseable number, e.g. "SEA" for "5 EA" | value `null`; `unreadable_value` states the arithmetic hint ("amount ÷ unit price = 5, hint only, not applied") |
 | Rotated input | `rotated_input` (info); boxes refer to the upright page, and the page image endpoint serves it upright |
 
+**Ink-only re-read.** A pen note written across printed text confuses a normal OCR pass and comes back in fragments ("Rechec", "k Freigh"). On pages where pen ink is a minority of the words (annotations, not a handwritten register), each run of blue strokes is re-read on its own:
+
+1. The crop is reduced to its *blueness*, blue minus the larger of red and green. This makes black print and white paper vanish.
+2. The crop is scaled so the strokes are 60 or 90 px tall, and read as one line.
+3. The more confident of the two readings is compared with the old one. It replaces the old one when it is more confident, or when the old one covered less than 70% of the note.
+
+Duplicate partial readings of the same note are then dropped. A handwritten register keeps its first reading, because its table rows are intact there. Each replacement is recorded with the text it replaced.
+
 The pen-ink test is a heuristic: dark pixels that are clearly blue and cover under 60% of the word box. It suits blue-ink annotations and registers. Pencil or black-ink handwriting is not tagged as handwriting; it still gets confidence-based flags.
 
 ## Known limits
 
-* Tesseract reads stylised handwriting only partly. In the receiving log several counts are flagged, and one ("29" read as "27") is misread with high confidence. Handwritten tables therefore always carry a verify-counts warning.
+* Tesseract reads stylised handwriting only partly. In the receiving log several counts are flagged, and two ("29" read as "27", "9" as "7") are misread with high confidence. Handwritten tables therefore always carry a verify-counts warning.
 * Tables without a recognisable header row are kept as lines, not cells.
 * Multi-line table cells that wrap onto a second line become a separate line.

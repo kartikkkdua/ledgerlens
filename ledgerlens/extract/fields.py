@@ -224,10 +224,12 @@ def extract_parties(pages: list[PageCtx], out: Extracted) -> None:
                 p["gstin_raw"] = p["gstin"]
                 p["gstin"], p["gstin_format_valid"] = fixed, True
                 p["citations"]["gstin"] = ev
+                how = (f"was read as '{value}' and normalised to '{fixed}' using the GSTIN character pattern"
+                       if corrected else f"reads '{fixed}'")
                 out.warnings.append({
                     "code": "ocr_value_from_repeat", "severity": "review", "page": ctx.page_no, "bbox": ev["bbox"],
-                    "message": f"GSTIN on an earlier page read as '{p['gstin_raw']}' (not a valid GSTIN); the copy on "
-                               f"page {ctx.page_no} reads '{fixed}', which is used. Confirm against the image.",
+                    "message": f"GSTIN on an earlier page read as '{p['gstin_raw']}' (not a valid GSTIN). The copy on "
+                               f"page {ctx.page_no} {how}; that value is used. Confirm against the image.",
                 })
             elif valid and p["gstin_format_valid"] and fixed != p["gstin"]:
                 out.warnings.append({

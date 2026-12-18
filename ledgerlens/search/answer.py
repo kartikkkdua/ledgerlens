@@ -29,7 +29,7 @@ from .. import config, db
 from .facts import answer_facts
 from .retrieve import concept_groups, retrieve, specific_groups, unknown_terms
 
-ANSWER_VERSION = "extractive-v3"
+ANSWER_VERSION = "extractive-v4"
 ANSWER_MIN_COVERAGE = 0.55
 FOLLOWUP_RE = re.compile(r"\b(it|that|this|those|these|same|different|instead|there|also)\b", re.I)
 DURATION_RE = re.compile(r"\b(\d{1,3})[- ](?:(calendar|business|working)[- ])?days?\b", re.I)
@@ -127,6 +127,8 @@ def _compose(firm_id: str, client_id: str, question: str, document_id: str | Non
             lines.append(head)
             for row in r["rows"]:
                 g = f", GSTIN {row['gstin']}" if row["gstin"] else (", GSTIN not established" if row["role"] == "manufacturer" else "")
+                if row["gstin"] and any(c.get("verify") and "GSTIN" in c["what"] for c in row["citations"]):
+                    g += " (read by OCR with low confidence: verify on the page)"
                 lines.append(f"  • {row['role']}: {row['name']}{g}")
             for n in r["notes"]:
                 lines.append(f"  ↳ {n}")

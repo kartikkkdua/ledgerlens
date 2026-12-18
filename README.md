@@ -4,7 +4,7 @@ Document intelligence for accounting practices. A firm signs up, creates client 
 
 * **Live demo:** _<add the deployed URL here>_. Demo logins are below. The password is in the private submission form.
 * **Design:** [HLD/](HLD/) (system, scale, capacity, trade-offs) and [LLD/](LLD/) (API, data model, access checks, jobs, extraction, search, sequence diagram).
-* **Evaluation:** [EVALUATION.md](EVALUATION.md) (18 repeatable checks plus the implementation note) and [eval/RESULTS.md](eval/RESULTS.md) (latest run).
+* **Evaluation:** [EVALUATION.md](EVALUATION.md) (21 repeatable checks plus the implementation note) and [eval/RESULTS.md](eval/RESULTS.md) (latest run).
 
 ## Demo accounts (seeded on first start)
 
@@ -25,8 +25,10 @@ All firm, person and company names are fictional, and all e-mail domains are res
 1. **Text and scanned invoices.**
    * Sign in as Maya → **Juniper Transit**.
    * Open `01_text_invoice.pdf` (text) and `02_timber_handwritten_scan.pdf` (scan), and go to **Structured data**. You will see line items, totals as printed, and a reconciliation table. The timber scan shows a 75.00 gap between net + IGST and the printed amount due.
-   * The **Warnings** and **Transcript** tabs show the pen notes ("Recheck freight – hold for review") as handwritten lines with their confidence. Illegible strokes are flagged and never used as values.
-   * Sam's **Pine Studio** has the scanned PNG invoice, whose rows add up to 3,240 against a printed 3,250.
+   * The **Warnings** and **Transcript** tabs show pen notes as handwritten lines, each with its confidence. On this low-resolution scan the note is read only in part ("Recheck freight - halt for veview"), so it is flagged *Ambiguous* for review rather than presented as fact.
+   * For a cleanly read note, open `timber_invoice_handwritten_page.png` in **OCR & Recovery Lab**: it reads "Recheck Freight - hold For review".
+   * Sam's **Pine Studio** has the scanned PNG invoice. Its rows add up to 3,240 against a printed 3,250, and it shows "Recheck freight" read cleanly next to a scribble flagged *Illegible*.
+   * The Meridian registration scan reads "Manufacturer COPY - not the seller".
 2. **The long agreement.**
    * **Cedar Fulfilment → Ask**: "What is the claim deadline for a delayed temperature-controlled shipment?"
    * The answer quotes §13.2 on page 13 (14 calendar days). The 30-day clause on page 1 is shown as a conflicting provision, with the override wording.
@@ -72,8 +74,8 @@ docker run -p 8000:8000 -e LL_DEMO_PASSWORD=choose-a-password -v ll-data:/data l
 ### Tests and evaluation
 
 ```bash
-python -m pytest -q             # 37 tests: extraction, jobs/dedup/retries, access, search/cache
-python eval/run_eval.py         # 18 end-to-end checks on a fresh instance → eval/out/results.md
+python -m pytest -q             # 39 tests: extraction, jobs/dedup/retries, access, search/cache
+python eval/run_eval.py         # 21 end-to-end checks on a fresh instance → eval/out/results.md
 ```
 
 ## Deployment
