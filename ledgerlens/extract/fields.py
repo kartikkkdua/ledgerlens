@@ -37,6 +37,7 @@ INLINE_ROLE_KEYS = {
     "bill to": "buyer", "buyer": "buyer", "customer": "buyer", "billed to": "buyer",
     "ship to": "consignee", "consignee": "consignee",
     "manufacturer": "manufacturer", "manufactured by": "manufacturer", "make": "manufacturer",
+    "from": "seller", "billed by": "seller", "issued by": "seller",
 }
 NAME_KEYS = {"legal name", "name", "company", "business name", "registered name"}
 ALIAS_KEYS = {"trade name"}

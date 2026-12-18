@@ -98,8 +98,12 @@ def seed_demo(upload_files: bool = True) -> dict | None:
     if upload_files:
         for firm_id, client_id, uid, rel in uploads:
             path = config.FIXTURES_DIR / rel
-            if path.exists():
-                ingest.accept(firm_id=firm_id, client_id=client_id, user_id=uid, filename=path.name,
-                              data=path.read_bytes(), batch_id="seed")
+            try:
+                data = path.read_bytes()
+            except OSError as e:
+                log.warning("demo fixture %s not uploaded: %s", rel, e)
+                continue
+            ingest.accept(firm_id=firm_id, client_id=client_id, user_id=uid, filename=path.name,
+                          data=data, batch_id="seed")
     log.info("demo data seeded: %d firms, %d uploads queued", len(FIRMS), len(uploads))
     return made
