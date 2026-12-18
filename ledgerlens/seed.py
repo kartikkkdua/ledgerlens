@@ -131,3 +131,22 @@ def reset_demo_passwords() -> None:
     with db.tx() as conn:
         for e in emails:
             conn.execute("UPDATE users SET password_hash=? WHERE email=?", (auth.hash_password(pw), e))
+
+
+# What each demo account is for, shown on the sign-in page when LL_DEMO_LOGIN=1
+DEMO_ROLES = {
+    "owner@abacuslane.example": "Firm owner: all 4 clients, members, queue metrics",
+    "maya@abacuslane.example": "Accountant: Juniper Transit, Cedar Fulfilment, OCR & Recovery Lab",
+    "dev@abacuslane.example": "Accountant: Meridian Venue Works only (try a Juniper link: 403)",
+    "juniper.user@client.example": "Client user: Juniper Transit only",
+    "solo@brightwater.example": "Second firm, solo practice: Pine Studio (Abacus Lane links: 404)",
+}
+
+
+def demo_accounts() -> list[dict]:
+    out = []
+    for f in FIRMS:
+        for email, name, role, _ in f["users"]:
+            out.append({"email": email, "name": name, "role": role, "firm": f["name"],
+                        "can": DEMO_ROLES.get(email, "")})
+    return out

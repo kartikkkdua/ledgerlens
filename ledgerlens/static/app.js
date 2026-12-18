@@ -149,7 +149,7 @@ function loginView() {
     catch (x) { err.textContent = x.message; }
   } }, h("h2", {}, "Sign in"), h("label", {}, "Email"), email, h("label", {}, "Password"), pw,
     h("div", { style: "margin-top:12px" }, h("button", { class: "primary", type: "submit" }, "Sign in")), err,
-    h("p", { class: "muted", style: "font-size:12px" }, "Demo accounts: owner@abacuslane.example, maya@abacuslane.example, dev@abacuslane.example, juniper.user@client.example, solo@brightwater.example. The password is in the submission notes."));
+    h("p", { class: "muted", style: "font-size:12px" }, "Demo accounts: owner@abacuslane.example, maya@abacuslane.example, dev@abacuslane.example, juniper.user@client.example, solo@brightwater.example."));
   const s = { name: h("input"), firm: h("input"), email: h("input", { type: "email" }), pw: h("input", { type: "password", minlength: 8 }) };
   const err2 = h("p", { style: "color:var(--bad)" });
   const signup = h("form", { class: "card", onsubmit: async (e) => {
@@ -159,7 +159,20 @@ function loginView() {
   } }, h("h2", {}, "Start a practice"), h("p", { class: "muted" }, "Creates a new firm with you as owner. A solo accountant is a one-person firm. Signing up never joins an existing firm."),
     h("label", {}, "Your name"), s.name, h("label", {}, "Practice / firm name"), s.firm, h("label", {}, "Email"), s.email,
     h("label", {}, "Password (8+ characters)"), s.pw, h("div", { style: "margin-top:12px" }, h("button", { class: "primary", type: "submit" }, "Create practice")), err2);
-  return h("div", { class: "login" }, login, signup);
+  const demo = h("div", { class: "card demo", style: "display:none" });
+  api("/api/demo/accounts").then((accounts) => {
+    if (!accounts.length) return;
+    demo.style.display = "";
+    demo.append(h("h2", {}, "Try the demo"),
+      h("p", { class: "muted" }, "Sign in with one click as any demo account; no password needed. Use separate browser windows (or a private window) to be two people at once."),
+      ...accounts.map((a) => h("div", { class: "row", style: "margin-top:8px;flex-wrap:wrap" },
+        h("button", { class: "primary", onclick: async () => {
+          try { await api("/api/auth/demo-login", { method: "POST", json: { email: a.email } }); S.me = await api("/api/me"); render(); }
+          catch (x) { toast(x.message); }
+        } }, `Sign in as ${a.name}`),
+        h("span", { class: "muted", style: "font-size:13px" }, `${a.firm} · ${a.can}`))));
+  }).catch(() => {});
+  return h("div", { class: "login" }, demo, login, signup);
 }
 
 // ------------------------------------------------------------- documents --

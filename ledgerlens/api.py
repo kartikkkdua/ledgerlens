@@ -100,6 +100,37 @@ def login(body: LoginIn, response: Response):
     return {"user_id": u["id"], "firm_id": fid, "token": token}
 
 
+class DemoLoginIn(BaseModel):
+    email: str
+
+
+@app.get("/api/demo/accounts")
+def demo_accounts():
+    """Seeded demo accounts for one-click sign-in. 404 unless LL_DEMO_LOGIN=1."""
+    if not config.DEMO_LOGIN:
+        raise HTTPException(404, "Not found")
+    from .seed import demo_accounts as accounts
+    return [a for a in accounts() if db.q1("SELECT 1 FROM users WHERE email=?", a["email"])]
+
+
+@app.post("/api/auth/demo-login")
+def demo_login(body: DemoLoginIn, response: Response):
+    """Signs in as a seeded demo account without its password (reviewer demo).
+    Only the fixed demo e-mails are accepted, never a real sign-up."""
+    if not config.DEMO_LOGIN:
+        raise HTTPException(404, "Not found")
+    from .seed import demo_accounts as accounts
+    if body.email.strip().lower() not in {a["email"] for a in accounts()}:
+        raise HTTPException(403, "Only the demo accounts can use one-click sign-in")
+    u = db.q1("SELECT id FROM users WHERE email=?", body.email.strip().lower())
+    m = u and db.q1("SELECT firm_id FROM memberships WHERE user_id=? ORDER BY created_at LIMIT 1", u["id"])
+    if not m:
+        raise HTTPException(404, "Demo account not found")
+    token = auth.create_session(u["id"], m["firm_id"])
+    _set_cookie(response, token)
+    return {"user_id": u["id"], "firm_id": m["firm_id"], "token": token}
+
+
 @app.post("/api/auth/logout")
 def logout(response: Response, c: Caller = Depends(me)):
     auth.drop_session(c.token)

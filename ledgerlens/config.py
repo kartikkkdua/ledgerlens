@@ -55,4 +55,6 @@ RETRIEVER_VERSION = "bm25-clause-v3"
 SESSION_TTL_S = _int("LL_SESSION_TTL_S", 12 * 3600)
 DEMO_PASSWORD = os.environ.get("LL_DEMO_PASSWORD", "")
 SEED_DEMO = os.environ.get("LL_SEED_DEMO", "1") == "1"
+# One-click sign-in as a seeded demo account (for reviewers). Off unless set.
+DEMO_LOGIN = os.environ.get("LL_DEMO_LOGIN", "0") == "1"
 ENABLE_FAULT_INJECTION = os.environ.get("LL_ENABLE_FAULT_INJECTION", "1") == "1"

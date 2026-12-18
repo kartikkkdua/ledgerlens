@@ -22,6 +22,8 @@ A client workspace is written `{cid}`; a document is written `{did}`.
 | `POST /api/auth/signup` | `{email, password (≥8), name, firm_name}` | `{user_id, firm_id, token}` | Always creates a **new** firm with the caller as owner. Returns 409 if the email exists. |
 | `POST /api/auth/login` | `{email, password, firm_id?}` | `{user_id, firm_id, token}` | Without `firm_id`, uses the first firm the user belongs to. |
 | `POST /api/auth/logout` | — | `{ok}` | |
+| `GET /api/demo/accounts` | — | `[{email, name, role, firm, can}]` | Only when `LL_DEMO_LOGIN=1`, else 404. Lists the seeded demo accounts. |
+| `POST /api/auth/demo-login` | `{email}` | `{user_id, firm_id, token}` | Only when `LL_DEMO_LOGIN=1`. Accepts the fixed demo e-mails only (403 for anything else). |
 | `POST /api/auth/switch-firm` | `{firm_id}` | `{firm_id, token}` | New session bound to another firm the user belongs to. |
 | `GET /api/me` | — | `{user, firm{id,name,role}, firms[], clients[]}` | `clients` lists only the workspaces the caller may open. |
 | `GET /api/firm/members` | — | `[{id,email,name,role,client_id,assigned_clients[]}]` | owner/admin only |

@@ -2,7 +2,7 @@
 
 Document intelligence for accounting practices. A firm signs up, creates client workspaces and assigns accountants. Accountants upload a client's invoices, notices and agreements. They see each document transcribed page by page, with tables, parties, line items and totals checks. They can ask plain-language questions that are answered only from that client's documents, with page-level citations that open the original page with the evidence highlighted.
 
-* **Live demo:** https://ledgerlens-n123.onrender.com (free Render instance: the first request after 15 idle minutes takes about a minute while it wakes). Demo logins are below. The password is in the private submission form.
+* **Live demo:** https://ledgerlens-n123.onrender.com (free Render instance: the first request after 15 idle minutes takes about a minute while it wakes). The sign-in page has a **Try the demo** panel: one click signs you in as any demo account below, no password needed. The shared password (for the API or the eval script) is in the private submission form.
 * **Design:** [HLD/](HLD/) (system, scale, capacity, trade-offs) and [LLD/](LLD/) (API, data model, access checks, jobs, extraction, search, sequence diagram).
 * **Evaluation:** [EVALUATION.md](EVALUATION.md) (21 repeatable checks plus the implementation note) and [eval/RESULTS.md](eval/RESULTS.md) (latest run).
 
@@ -17,6 +17,13 @@ Document intelligence for accounting practices. A firm signs up, creates client 
 | `solo@brightwater.example` | Brightwater Tax Studio (demo) | owner (solo practice) | Pine Studio |
 
 Every account uses one password, taken from `LL_DEMO_PASSWORD`. If that variable is unset, a random password is generated and printed once to the server log.
+
+With `LL_DEMO_LOGIN=1` (set in `render.yaml`), the sign-in page also offers one-click sign-in as each of these accounts:
+
+* No password is shown or needed.
+* The endpoint (`POST /api/auth/demo-login`) accepts only these fixed demo e-mails, never a real sign-up.
+* It is off by default.
+* Anyone with the URL can use the demo firms. Their data is fictional and is restored on every restart.
 
 All firm, person and company names are fictional, and all e-mail domains are reserved `.example` domains. The files in `fixtures/` are the synthetic demo fixtures provided with the assignment.
 

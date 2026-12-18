@@ -112,3 +112,6 @@ pre.json { background: #0f1720; color: #d7e1ec; padding: 12px; border-radius: 8p
 form.row input.grow { min-width: 260px; }
 form.row select { max-width: 260px; }
 .card { overflow-x: auto; }
+.login .demo { grid-column: 1 / -1; }
+.login .demo .row { flex-wrap: nowrap !important; }
+.login .demo button { min-width: 270px; text-align: left; }

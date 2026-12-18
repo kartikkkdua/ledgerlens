@@ -93,3 +93,15 @@ def test_non_admins_cannot_manage_firm(world, role_email):
     c = login(TestClient(app), role_email)
     assert c.get("/api/firm/members").status_code == 403
     assert c.post("/api/firm/members", json={"email": "z@z.example", "name": "z", "role": "admin"}).status_code == 403
+
+
+def test_demo_login_is_off_by_default_and_never_works_for_real_accounts(world, monkeypatch):
+    from ledgerlens import config
+    c = TestClient(app)
+    assert c.get("/api/demo/accounts").status_code == 404
+    assert c.post("/api/auth/demo-login", json={"email": "owner@abacuslane.example"}).status_code == 404
+    monkeypatch.setattr(config, "DEMO_LOGIN", True)
+    # a real (non-demo) account can never be entered without its password
+    assert c.post("/api/auth/demo-login", json={"email": "maya@a.example"}).status_code == 403
+    assert c.post("/api/auth/demo-login", json={"email": "owner@a.example"}).status_code == 403
+    assert c.get("/api/me").status_code == 401
