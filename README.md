@@ -80,11 +80,30 @@ python eval/run_eval.py         # 21 end-to-end checks on a fresh instance → e
 
 ## Deployment
 
-The image is a single container: API, background workers and UI. It listens on `$PORT` (default 8000) and stores everything under `LL_DATA_DIR` (default `/data`). Any container host with roughly 1 vCPU and 1 GB of memory works.
+**Render (free web service).** `render.yaml` is a blueprint for one Docker web service with a `/healthz` health check, one worker thread and secure cookies.
 
+1. In Render, choose New → Blueprint and select this repository.
+2. Enter `LL_DEMO_PASSWORD` when prompted.
+
+The free instance sleeps after 15 minutes idle and takes about a minute to wake. It is small (0.1 CPU, 512 MB), which affects processing time:
+
+* Text PDFs process in seconds.
+* A scanned page can take a few minutes.
+
+To run the evaluation against it:
+
+```bash
+python eval/run_eval.py --base-url <url> --password <pw> --wait 900
+```
+
+**The demo data is processed when the image is built** (`ledgerlens/prebuild.py`). A fresh container copies it into its empty data directory and is ready at once, even on hosts whose disk is wiped on every restart. At start-up the demo accounts get the password from `LL_DEMO_PASSWORD`.
+
+**Any other container host.**
+
+* The image is a single container: API, background workers and UI. It listens on `$PORT` (default 8000) and stores everything under `LL_DATA_DIR` (default `/data`). Any container host with roughly 1 vCPU and 1 GB of memory works.
 * Set `LL_DEMO_PASSWORD` as a secret.
 * Set `LL_SECURE_COOKIES=1` behind HTTPS.
-* Without a persistent volume, the data is lost when the host restarts or redeploys the container. The demo then re-seeds itself from `fixtures/` on the next start.
+* Without a persistent volume, uploads and chats are lost when the host restarts or redeploys the container. The next start restores the pre-processed demo data.
 
 ## Configuration
 

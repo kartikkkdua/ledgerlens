@@ -107,3 +107,27 @@ def seed_demo(upload_files: bool = True) -> dict | None:
                           data=data, batch_id="seed")
     log.info("demo data seeded: %d firms, %d uploads queued", len(FIRMS), len(uploads))
     return made
+
+
+def restore_prebuilt() -> bool:
+    """Copy the build-time demo database and files into an empty data directory.
+    Free hosts wipe the disk on restart; this makes every cold start ready
+    immediately instead of re-running OCR on all fixtures."""
+    import shutil
+    src = config.PREBUILT_DIR
+    if not src or not (src / config.DB_PATH.name).exists() or config.DB_PATH.exists():
+        return False
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, config.DATA_DIR, dirs_exist_ok=True)
+    log.info("restored pre-processed demo data from %s", src)
+    return True
+
+
+def reset_demo_passwords() -> None:
+    """The prebuilt database was made without the real demo password (it is a
+    runtime secret); set it now on the seeded demo accounts."""
+    pw = demo_password()
+    emails = [u[0] for f in FIRMS for u in f["users"]]
+    with db.tx() as conn:
+        for e in emails:
+            conn.execute("UPDATE users SET password_hash=? WHERE email=?", (auth.hash_password(pw), e))

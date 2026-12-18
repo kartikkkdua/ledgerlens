@@ -68,4 +68,4 @@ The fault injection `partial_once:index` proves this. It commits half the chunks
 * **On start-up.** `recover_stale(lease_s=0)` re-queues every job left `running` (its worker died with the process) and records a `requeued` event. The attempt it used still counts toward `max_attempts`.
 * **In a multi-process deployment.** The same function runs periodically with `JOB_LEASE_S` (300 s), so a crashed worker's job is picked up by another.
 * **Lost.** Only in-memory work in progress (a half-OCR'd page). It is redone on the retry.
-* **Free hosting.** The container disk may be wiped on redeploy or sleep. The demo then re-seeds from `fixtures/`. A persistent volume (`LL_DATA_DIR`) keeps everything.
+* **Free hosting.** The container disk may be wiped on redeploy or sleep. The start-up then restores the demo data processed at image build time; uploads made since are lost. A persistent volume (`LL_DATA_DIR`) keeps everything.

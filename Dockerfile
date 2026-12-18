@@ -14,11 +14,14 @@ COPY --chown=app:app ledgerlens ./ledgerlens
 COPY --chown=app:app fixtures ./fixtures
 COPY --chown=app:app eval ./eval
 
+RUN mkdir -p /data /app/prebuilt && chown app:app /data /app/prebuilt
+USER app
+# process the demo fixtures now, so every fresh container starts ready
+RUN LL_DATA_DIR=/app/prebuilt LL_RETRY_BASE_S=0.5 python -m ledgerlens.prebuild
 ENV LL_DATA_DIR=/data \
+    LL_PREBUILT_DIR=/app/prebuilt \
     PYTHONUNBUFFERED=1 \
     PORT=8000
-RUN mkdir -p /data && chown app:app /data
-USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os;urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/healthz')"
 CMD ["sh", "-c", "uvicorn ledgerlens.api:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

@@ -33,12 +33,15 @@ STATIC = Path(__file__).parent / "static"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from .seed import reset_demo_passwords, restore_prebuilt, seed_demo
+    restored = config.SEED_DEMO and restore_prebuilt()
     db.init()
+    if restored:
+        reset_demo_passwords()
     if os.environ.get("LL_NO_WORKER") != "1":
         worker.start()
     if config.SEED_DEMO:
-        from .seed import seed_demo
-        seed_demo()
+        seed_demo()  # no-op when data exists
     yield
     worker.stop()
 

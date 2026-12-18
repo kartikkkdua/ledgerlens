@@ -141,6 +141,6 @@ No extraction happens on the request path.
 ## 10. What the prototype does not do (yet)
 
 * It runs as a single process. Workers are threads, and the database and index are one SQLite file, so throughput is bounded by one machine. The split points are listed in §2.
-* Free hosting has ephemeral disks. The demo data is re-seeded on every cold start (see README, Deployment).
+* Free hosting has ephemeral disks. The demo data is processed at image build time and restored on every cold start (see README, Deployment).
 * Invitations show a temporary password once instead of sending an email.
 * There is no per-firm OCR page budget yet. Fair claiming and global caps are implemented.

@@ -1,0 +1,16 @@
+# Render blueprint: one free Docker web service (API + workers + UI).
+services:
+  - type: web
+    name: ledgerlens
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: LL_DEMO_PASSWORD   # entered in the Render dashboard; never committed
+        sync: false
+      - key: LL_WORKER_THREADS  # the free instance is small: one job at a time
+        value: "1"
+      - key: LL_OCR_CONCURRENCY
+        value: "1"
+      - key: LL_SECURE_COOKIES
+        value: "1"

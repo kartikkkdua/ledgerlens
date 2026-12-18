@@ -36,7 +36,8 @@ STEEL_Q = ("Who supplied our steel, who manufactured it, and what GSTIN belongs 
 JUNIPER_Q = "Who supplied our steel stock, timber and safety shoes? What GSTIN is listed for the timber supplier?"
 CEDAR_COMBINED_Q = ("What is the claim deadline for a delayed temperature-controlled shipment? Does the service "
                     "notice state a different deadline, or does the agreement supply it?")
-CLEANUP: list = []  # (user, document_id) uploaded by the eval, deleted at the end
+CLEANUP: list = []
+WAIT_S = 240  # per-document processing wait; raise it for small hosts (--wait)  # (user, document_id) uploaded by the eval, deleted at the end
 
 
 def record(cid, area, inp, expected, observed, ok, note=""):
@@ -108,7 +109,8 @@ class User:
         r.raise_for_status()
         return r.json()["results"][0]
 
-    def wait(self, doc_id, statuses=("ready", "failed"), timeout=240):
+    def wait(self, doc_id, statuses=("ready", "failed"), timeout=None):
+        timeout = timeout or WAIT_S
         end = time.time() + timeout
         while time.time() < end:
             d = self.c.get(f"/api/documents/{doc_id}").json()
@@ -445,7 +447,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url")
     ap.add_argument("--password", default=os.environ.get("LL_DEMO_PASSWORD", "eval-demo-password"))
+    ap.add_argument("--wait", type=int, default=240, help="seconds to wait for one upload to finish processing")
     a = ap.parse_args()
+    WAIT_S = a.wait
     base = a.base_url or start_local(a.password)
     try:
         run(base, a.password)

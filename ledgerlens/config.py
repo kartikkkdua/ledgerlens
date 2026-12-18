@@ -16,6 +16,9 @@ def _float(name: str, default: float) -> float:
 DATA_DIR = Path(os.environ.get("LL_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 DB_PATH = Path(os.environ.get("LL_DB_PATH", DATA_DIR / "ledgerlens.db"))
 FILES_DIR = Path(os.environ.get("LL_FILES_DIR", DATA_DIR / "files"))
+# Demo data processed at image build time (see ledgerlens/prebuild.py); copied
+# into an empty data directory at start-up so a fresh container is ready at once
+PREBUILT_DIR = Path(os.environ["LL_PREBUILT_DIR"]) if os.environ.get("LL_PREBUILT_DIR") else None
 FIXTURES_DIR = Path(os.environ.get("LL_FIXTURES_DIR", Path(__file__).resolve().parent.parent / "fixtures"))
 
 # Input limits (documented in README "Input limits")
