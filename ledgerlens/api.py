@@ -458,6 +458,6 @@ def healthz():
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def index():
     return HTMLResponse((STATIC / "index.html").read_text(), headers={"Cache-Control": "no-cache"})
