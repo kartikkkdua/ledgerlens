@@ -1,8 +1,8 @@
 """Extraction output: structure, nulls vs zeros, totals reconciliation, OCR flags."""
 import pytest
 
-from ledgerlens.extract.pipeline import extract, sniff
-from ledgerlens.extract.sources import Unreadable
+from practice_desk.extract.pipeline import extract, sniff
+from practice_desk.extract.sources import Unreadable
 
 from .conftest import fixture_bytes
 

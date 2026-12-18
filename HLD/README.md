@@ -1,6 +1,6 @@
-# LedgerLens: high-level design
+# Practice Desk: high-level design
 
-LedgerLens lets accounting practices (firms) upload a client's paperwork, see it transcribed and structured, and ask questions answered only from that client's documents, with page-level citations.
+Practice Desk lets accounting practices (firms) upload a client's paperwork, see it transcribed and structured, and ask questions answered only from that client's documents, with page-level citations.
 
 This document covers the production design for thousands of accountants. It also says which parts of it the deployed prototype implements and how. Diagrams are in [system-diagram.md](system-diagram.md). The low-level contracts are in [../LLD](../LLD).
 
@@ -28,7 +28,7 @@ firm (tenant) ──< client workspace ──< document ──< page / line / ta
 |---|---|---|---|
 | Web UI | upload, status, inspect extraction, chat, citations | static JS served by the API | same, on a CDN |
 | API | auth, access checks, upload acknowledgement, chat | FastAPI process | stateless containers behind a load balancer, scaled on CPU and RPS |
-| Object store | original files, rendered page images | local disk under `LL_DATA_DIR/files/{firm}/{client}/{doc}` | S3/GCS, keys prefixed by firm and client, per-firm KMS keys optional |
+| Object store | original files, rendered page images | local disk under `PD_DATA_DIR/files/{firm}/{client}/{doc}` | S3/GCS, keys prefixed by firm and client, per-firm KMS keys optional |
 | Metadata DB | firms, users, memberships, documents, jobs, extraction JSON, parties, line items | SQLite (WAL) | Postgres with row-level security on `firm_id`, read replicas for the UI |
 | Queue | extract and index jobs | `jobs` table claimed with `BEGIN IMMEDIATE` | SQS or Redis Streams, with one logical sub-queue per firm and a scheduler in front (see §5) |
 | Extraction workers | text layer, OCR, layout, fields | threads in the API process | separate autoscaled CPU pool. OCR pods are separate from text-layer pods |
@@ -97,7 +97,7 @@ No extraction happens on the request path.
 ## 6. Shared-resource limits: one busy firm cannot starve the others
 
 * **Fair claiming** (implemented). A worker picks the next job from the firm served longest ago. A firm already running `FIRM_MAX_RUNNING` jobs is skipped while any other firm has work waiting. If only one firm has work, it gets the whole pool, so capacity is not wasted. Tested in `tests/test_jobs.py::test_fair_claiming_prefers_firm_not_recently_served`.
-* **Global OCR concurrency** (implemented). A process-wide semaphore (`LL_OCR_CONCURRENCY`) caps simultaneous OCR pages. In production each OCR pod has a fixed slot count.
+* **Global OCR concurrency** (implemented). A process-wide semaphore (`PD_OCR_CONCURRENCY`) caps simultaneous OCR pages. In production each OCR pod has a fixed slot count.
 * **Bounded work per item** (implemented):
   * 20 MB per file, 60 pages per PDF, 40 MP per image;
   * 60 s Tesseract timeout per page;

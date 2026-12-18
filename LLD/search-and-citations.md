@@ -1,6 +1,6 @@
 # Search, answers, citations and the cache
 
-The code is in `ledgerlens/search/`.
+The code is in `practice_desk/search/`.
 
 ## Search units (`index.py`)
 

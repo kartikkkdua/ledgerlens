@@ -2,7 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from ledgerlens.api import app
+from practice_desk.api import app
 
 from .conftest import PASSWORD, login
 
@@ -96,7 +96,7 @@ def test_non_admins_cannot_manage_firm(world, role_email):
 
 
 def test_demo_login_is_off_by_default_and_never_works_for_real_accounts(world, monkeypatch):
-    from ledgerlens import config
+    from practice_desk import config
     c = TestClient(app)
     assert c.get("/api/demo/accounts").status_code == 404
     assert c.post("/api/auth/demo-login", json={"email": "owner@abacuslane.example"}).status_code == 404

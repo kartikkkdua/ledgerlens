@@ -1,4 +1,4 @@
-# LedgerLens: low-level design
+# Practice Desk: low-level design
 
 | Document | Covers |
 |---|---|
@@ -10,7 +10,7 @@
 | [search-and-citations.md](search-and-citations.md) | Search units, ranking, answerability, conflicts, citation mapping, and the cache |
 | [upload-to-search-sequence.md](upload-to-search-sequence.md) | Sequence diagram from upload to a cited answer |
 
-Code map: `ledgerlens/` holds the following modules.
+Code map: `practice_desk/` holds the following modules.
 
 | Module | Contents |
 |---|---|

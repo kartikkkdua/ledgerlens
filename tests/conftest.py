@@ -1,7 +1,7 @@
 """Test setup: a fresh data directory per test session, no background
 threads (jobs are run inline with worker.drain), no automatic seeding.
 
-Environment variables must be set before ledgerlens.config is imported."""
+Environment variables must be set before practice_desk.config is imported."""
 import os
 import shutil
 import tempfile
@@ -9,21 +9,21 @@ from pathlib import Path
 
 import pytest
 
-_TMP = tempfile.mkdtemp(prefix="ll-test-")
+_TMP = tempfile.mkdtemp(prefix="pd-test-")
 os.environ.update({
-    "LL_DATA_DIR": _TMP,
-    "LL_DB_PATH": str(Path(_TMP) / "test.db"),
-    "LL_FILES_DIR": str(Path(_TMP) / "files"),
-    "LL_SEED_DEMO": "0",
-    "LL_NO_WORKER": "1",
-    "LL_RETRY_BASE_S": "0.05",
-    "LL_ENABLE_FAULT_INJECTION": "1",
+    "PD_DATA_DIR": _TMP,
+    "PD_DB_PATH": str(Path(_TMP) / "test.db"),
+    "PD_FILES_DIR": str(Path(_TMP) / "files"),
+    "PD_SEED_DEMO": "0",
+    "PD_NO_WORKER": "1",
+    "PD_RETRY_BASE_S": "0.05",
+    "PD_ENABLE_FAULT_INJECTION": "1",
 })
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ledgerlens import db, worker  # noqa: E402
-from ledgerlens.api import app  # noqa: E402
+from practice_desk import db, worker  # noqa: E402
+from practice_desk.api import app  # noqa: E402
 
 FIX = Path(__file__).resolve().parent.parent / "fixtures"
 PASSWORD = "test-password-1"

@@ -1,4 +1,4 @@
-# LedgerLens
+# Practice Desk
 
 Document intelligence for accounting practices. A firm signs up, creates client workspaces and assigns accountants. Accountants upload a client's invoices, notices and agreements. They see each document transcribed page by page, with tables, parties, line items and totals checks. They can ask plain-language questions that are answered only from that client's documents, with page-level citations that open the original page with the evidence highlighted.
 
@@ -16,9 +16,9 @@ Document intelligence for accounting practices. A firm signs up, creates client 
 | `juniper.user@client.example` | Abacus Lane Accountants (demo) | client user | Juniper Transit only |
 | `solo@brightwater.example` | Brightwater Tax Studio (demo) | owner (solo practice) | Pine Studio |
 
-Every account uses one password, taken from `LL_DEMO_PASSWORD`. If that variable is unset, a random password is generated and printed once to the server log.
+Every account uses one password, taken from `PD_DEMO_PASSWORD`. If that variable is unset, a random password is generated and printed once to the server log.
 
-With `LL_DEMO_LOGIN=1` (set in `render.yaml`), the sign-in page also offers one-click sign-in as each of these accounts:
+With `PD_DEMO_LOGIN=1` (set in `render.yaml`), the sign-in page also offers one-click sign-in as each of these accounts:
 
 * No password is shown or needed.
 * The endpoint (`POST /api/auth/demo-login`) accepts only these fixed demo e-mails, never a real sign-up.
@@ -63,9 +63,9 @@ Requirements: Python 3.12+ and Tesseract 5 with English language data. The orien
 # Debian/Ubuntu:  sudo apt-get install tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env            # optional; set LL_DEMO_PASSWORD
-export LL_DEMO_PASSWORD=choose-a-password
-uvicorn ledgerlens.api:app --port 8000
+cp .env.example .env            # optional; set PD_DEMO_PASSWORD
+export PD_DEMO_PASSWORD=choose-a-password
+uvicorn practice_desk.api:app --port 8000
 # open http://localhost:8000
 ```
 
@@ -74,8 +74,8 @@ On first start the app creates `./data/`, seeds the demo firms and queues the fi
 ### Docker
 
 ```bash
-docker build -t ledgerlens .
-docker run -p 8000:8000 -e LL_DEMO_PASSWORD=choose-a-password -v ll-data:/data ledgerlens
+docker build -t practice_desk .
+docker run -p 8000:8000 -e PD_DEMO_PASSWORD=choose-a-password -v pd-data:/data practice_desk
 ```
 
 ### Tests and evaluation
@@ -90,7 +90,7 @@ python eval/run_eval.py         # 21 end-to-end checks on a fresh instance → e
 **Render (free web service).** `render.yaml` is a blueprint for one Docker web service with a `/healthz` health check, one worker thread and secure cookies.
 
 1. In Render, choose New → Blueprint and select this repository.
-2. Enter `LL_DEMO_PASSWORD` when prompted.
+2. Enter `PD_DEMO_PASSWORD` when prompted.
 
 The free instance sleeps after 15 minutes idle and takes about a minute to wake. It is small (0.1 CPU, 512 MB), which affects processing time:
 
@@ -103,18 +103,18 @@ To run the evaluation against it:
 python eval/run_eval.py --base-url <url> --password <pw> --wait 900
 ```
 
-**The demo data is processed when the image is built** (`ledgerlens/prebuild.py`). A fresh container copies it into its empty data directory and is ready at once, even on hosts whose disk is wiped on every restart. At start-up the demo accounts get the password from `LL_DEMO_PASSWORD`.
+**The demo data is processed when the image is built** (`practice_desk/prebuild.py`). A fresh container copies it into its empty data directory and is ready at once, even on hosts whose disk is wiped on every restart. At start-up the demo accounts get the password from `PD_DEMO_PASSWORD`.
 
 **Any other container host.**
 
-* The image is a single container: API, background workers and UI. It listens on `$PORT` (default 8000) and stores everything under `LL_DATA_DIR` (default `/data`). Any container host with roughly 1 vCPU and 1 GB of memory works.
-* Set `LL_DEMO_PASSWORD` as a secret.
-* Set `LL_SECURE_COOKIES=1` behind HTTPS.
+* The image is a single container: API, background workers and UI. It listens on `$PORT` (default 8000) and stores everything under `PD_DATA_DIR` (default `/data`). Any container host with roughly 1 vCPU and 1 GB of memory works.
+* Set `PD_DEMO_PASSWORD` as a secret.
+* Set `PD_SECURE_COOKIES=1` behind HTTPS.
 * Without a persistent volume, uploads and chats are lost when the host restarts or redeploys the container. The next start restores the pre-processed demo data.
 
 ## Configuration
 
-All settings are environment variables. See [.env.example](.env.example) and `ledgerlens/config.py`. No secrets are committed. The only secret is the demo password, and it is read from the environment.
+All settings are environment variables. See [.env.example](.env.example) and `practice_desk/config.py`. No secrets are committed. The only secret is the demo password, and it is read from the environment.
 
 ## Input limits
 
@@ -161,7 +161,7 @@ The full contract, including the extraction JSON export, is in [LLD/api.md](LLD/
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8000/api/auth/login -H 'content-type: application/json' \
-  -d '{"email":"maya@abacuslane.example","password":"'"$LL_DEMO_PASSWORD"'"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+  -d '{"email":"maya@abacuslane.example","password":"'"$PD_DEMO_PASSWORD"'"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
 curl -s localhost:8000/api/me -H "Authorization: Bearer $TOKEN"
 curl -s -X POST localhost:8000/api/clients/<client_id>/documents -H "Authorization: Bearer $TOKEN" -F files=@invoice.pdf
 curl -s localhost:8000/api/documents/<document_id>/extraction -H "Authorization: Bearer $TOKEN"
@@ -172,7 +172,7 @@ curl -s -X POST localhost:8000/api/clients/<client_id>/chat -H "Authorization: B
 ## Repository layout
 
 ```
-ledgerlens/
+practice_desk/
   api.py            HTTP routes (FastAPI)
   auth.py           sessions, roles, the access checks
   ingest.py         upload validation, dedup, enqueue

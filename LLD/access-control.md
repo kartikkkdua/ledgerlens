@@ -9,11 +9,11 @@
 | accountant | only clients they are assigned to | in assigned clients | no |
 | client | exactly one client workspace (`memberships.client_id`) | in that workspace | no |
 
-## The checks (`ledgerlens/auth.py`)
+## The checks (`practice_desk/auth.py`)
 
 ```
 caller(request)
-  token from the Authorization: Bearer header or the ll_session cookie
+  token from the Authorization: Bearer header or the pd_session cookie
   → sessions (by sha256(token)) ⋈ users ⋈ firms ⋈ memberships(firm_id = session.firm_id)
   → Caller{user_id, firm_id, role, bound_client_id}
   401 if missing or expired

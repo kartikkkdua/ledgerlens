@@ -1,5 +1,5 @@
 """Background jobs: status transitions, deduplication, retries, recovery."""
-from ledgerlens import config, db, worker
+from practice_desk import config, db, worker
 
 from .conftest import fixture_bytes, upload
 

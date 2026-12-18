@@ -3,7 +3,7 @@ one in the second, users in every role, and the fixture files uploaded
 through the normal upload path (so they go through the real queue).
 
 All names are fictional and all e-mail addresses use the reserved .example
-domain. The shared demo password comes from LL_DEMO_PASSWORD; if it is not
+domain. The shared demo password comes from PD_DEMO_PASSWORD; if it is not
 set a random one is generated and printed once to the server log.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ import secrets
 
 from . import auth, config, db, ingest
 
-log = logging.getLogger("ledgerlens.seed")
+log = logging.getLogger("practice_desk.seed")
 
 FIRMS = [
     {
@@ -57,7 +57,7 @@ def demo_password() -> str:
     if config.DEMO_PASSWORD:
         return config.DEMO_PASSWORD
     pw = secrets.token_urlsafe(10)
-    log.warning("LL_DEMO_PASSWORD not set; generated demo password for this run: %s", pw)
+    log.warning("PD_DEMO_PASSWORD not set; generated demo password for this run: %s", pw)
     return pw
 
 
@@ -133,7 +133,7 @@ def reset_demo_passwords() -> None:
             conn.execute("UPDATE users SET password_hash=? WHERE email=?", (auth.hash_password(pw), e))
 
 
-# What each demo account is for, shown on the sign-in page when LL_DEMO_LOGIN=1
+# What each demo account is for, shown on the sign-in page when PD_DEMO_LOGIN=1
 DEMO_ROLES = {
     "owner@abacuslane.example": "Firm owner: all 4 clients, members, queue metrics",
     "maya@abacuslane.example": "Accountant: Juniper Transit, Cedar Fulfilment, OCR & Recovery Lab",

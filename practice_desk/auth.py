@@ -77,7 +77,7 @@ def _token(request: Request) -> str | None:
     h = request.headers.get("authorization", "")
     if h.lower().startswith("bearer "):
         return h[7:].strip()
-    return request.cookies.get("ll_session")
+    return request.cookies.get("pd_session")
 
 
 def caller(request: Request) -> Caller:

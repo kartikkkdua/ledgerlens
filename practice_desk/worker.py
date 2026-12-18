@@ -33,7 +33,7 @@ from .extract.sources import Unreadable
 from .ingest import file_dir, original_path
 from .search.index import build_chunks, insert_chunks
 
-log = logging.getLogger("ledgerlens.worker")
+log = logging.getLogger("practice_desk.worker")
 EXTRACTOR_VERSION = "layout-v1+tesseract"
 
 

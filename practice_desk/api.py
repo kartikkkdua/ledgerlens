@@ -26,7 +26,7 @@ from .auth import Caller
 from .extract.sources import render_pdf_page
 from .search.answer import ask
 
-log = logging.getLogger("ledgerlens")
+log = logging.getLogger("practice_desk")
 STATIC = Path(__file__).parent / "static"
 
 
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
     db.init()
     if restored:
         reset_demo_passwords()
-    if os.environ.get("LL_NO_WORKER") != "1":
+    if os.environ.get("PD_NO_WORKER") != "1":
         worker.start()
     if config.SEED_DEMO:
         seed_demo()  # no-op when data exists
@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
     worker.stop()
 
 
-app = FastAPI(title="LedgerLens", version="1.0", lifespan=lifespan)
+app = FastAPI(title="Practice Desk", version="1.0", lifespan=lifespan)
 
 
 def me(request: Request) -> Caller:
@@ -68,8 +68,8 @@ class LoginIn(BaseModel):
 
 
 def _set_cookie(resp: Response, token: str) -> None:
-    resp.set_cookie("ll_session", token, httponly=True, samesite="lax", max_age=config.SESSION_TTL_S,
-                    secure=os.environ.get("LL_SECURE_COOKIES") == "1")
+    resp.set_cookie("pd_session", token, httponly=True, samesite="lax", max_age=config.SESSION_TTL_S,
+                    secure=os.environ.get("PD_SECURE_COOKIES") == "1")
 
 
 @app.post("/api/auth/signup")
@@ -106,7 +106,7 @@ class DemoLoginIn(BaseModel):
 
 @app.get("/api/demo/accounts")
 def demo_accounts():
-    """Seeded demo accounts for one-click sign-in. 404 unless LL_DEMO_LOGIN=1."""
+    """Seeded demo accounts for one-click sign-in. 404 unless PD_DEMO_LOGIN=1."""
     if not config.DEMO_LOGIN:
         raise HTTPException(404, "Not found")
     from .seed import demo_accounts as accounts
@@ -134,7 +134,7 @@ def demo_login(body: DemoLoginIn, response: Response):
 @app.post("/api/auth/logout")
 def logout(response: Response, c: Caller = Depends(me)):
     auth.drop_session(c.token)
-    response.delete_cookie("ll_session")
+    response.delete_cookie("pd_session")
     return {"ok": True}
 
 

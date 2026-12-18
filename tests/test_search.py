@@ -1,8 +1,8 @@
 """Retrieval, citations, honest no-answer, conflicts and the answer cache."""
 from fastapi.testclient import TestClient
 
-from ledgerlens import worker
-from ledgerlens.api import app
+from practice_desk import worker
+from practice_desk.api import app
 
 from .conftest import login, upload
 

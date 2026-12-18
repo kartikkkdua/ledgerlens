@@ -1,10 +1,10 @@
 """Build-time step: seed the demo firms and process every fixture, so the image
-ships a ready database. Run with LL_DATA_DIR pointing at the output folder:
+ships a ready database. Run with PD_DATA_DIR pointing at the output folder:
 
-    LL_DATA_DIR=/app/prebuilt python -m ledgerlens.prebuild
+    PD_DATA_DIR=/app/prebuilt python -m practice_desk.prebuild
 
 The demo password used here is random and thrown away; the real one is set
-at start-up from LL_DEMO_PASSWORD (seed.reset_demo_passwords).
+at start-up from PD_DEMO_PASSWORD (seed.reset_demo_passwords).
 """
 from __future__ import annotations
 

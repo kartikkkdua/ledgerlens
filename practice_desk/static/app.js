@@ -1,4 +1,4 @@
-// LedgerLens front end. Plain JS, no build step.
+// Practice Desk front end. Plain JS, no build step.
 // All document text is inserted with textContent (never innerHTML): uploaded
 // content is data, not markup.
 "use strict";
@@ -111,7 +111,7 @@ function topBar(client) {
     onchange: async (e) => { await api("/api/auth/switch-firm", { method: "POST", json: { firm_id: e.target.value } }); S.me = await api("/api/me"); go("#/"); },
   }, ...S.me.firms.map((f) => h("option", { value: f.id, selected: f.id === S.me.firm.id }, f.name))) : null;
   return h("div", { class: "top" },
-    h("span", { class: "brand" }, "LedgerLens"),
+    h("span", { class: "brand" }, "Practice Desk"),
     h("div", { class: "ctx" },
       h("span", { class: "pill" }, "Firm: ", h("b", {}, S.me.firm.name)), firmSel,
       h("span", { class: "pill client" }, "Client: ", h("b", {}, client ? client.name : "—"))),

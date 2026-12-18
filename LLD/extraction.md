@@ -1,6 +1,6 @@
 # Extraction
 
-The code is in `ledgerlens/extract/`. The output contract is the extraction JSON in [api.md](api.md#extraction-json-export-contract).
+The code is in `practice_desk/extract/`. The output contract is the extraction JSON in [api.md](api.md#extraction-json-export-contract).
 
 ## One pipeline, three kinds of input
 

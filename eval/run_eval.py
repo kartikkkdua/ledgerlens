@@ -37,6 +37,7 @@ JUNIPER_Q = "Who supplied our steel stock, timber and safety shoes? What GSTIN i
 CEDAR_COMBINED_Q = ("What is the claim deadline for a delayed temperature-controlled shipment? Does the service "
                     "notice state a different deadline, or does the agreement supply it?")
 CLEANUP: list = []
+DEMO_LOGIN = False
 WAIT_S = 240  # per-document processing wait; raise it for small hosts (--wait)  # (user, document_id) uploaded by the eval, deleted at the end
 
 
@@ -60,11 +61,11 @@ def check(cid, area, inp, expected):
 
 # ------------------------------------------------------------------ setup --
 def start_local(password: str) -> str:
-    data = tempfile.mkdtemp(prefix="ll-eval-")
-    os.environ.update({"LL_DATA_DIR": data, "LL_DB_PATH": f"{data}/eval.db", "LL_FILES_DIR": f"{data}/files",
-                       "LL_DEMO_PASSWORD": password, "LL_SEED_DEMO": "1", "LL_RETRY_BASE_S": "0.5"})
+    data = tempfile.mkdtemp(prefix="pd-eval-")
+    os.environ.update({"PD_DATA_DIR": data, "PD_DB_PATH": f"{data}/eval.db", "PD_FILES_DIR": f"{data}/files",
+                       "PD_DEMO_PASSWORD": password, "PD_SEED_DEMO": "1", "PD_RETRY_BASE_S": "0.5"})
     import uvicorn
-    from ledgerlens.api import app
+    from practice_desk.api import app
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
@@ -83,8 +84,11 @@ def start_local(password: str) -> str:
 
 class User:
     def __init__(self, base, email, password):
-        self.c = httpx.Client(base_url=base, timeout=60)
-        r = self.c.post("/api/auth/login", json={"email": email, "password": password})
+        self.c = httpx.Client(base_url=base, timeout=90)
+        if DEMO_LOGIN:  # one-click demo sign-in (PD_DEMO_LOGIN=1 on the server): no password needed
+            r = self.c.post("/api/auth/demo-login", json={"email": email})
+        else:
+            r = self.c.post("/api/auth/login", json={"email": email, "password": password})
         r.raise_for_status()
         self.me = self.c.get("/api/me").json()
         self.email = email
@@ -446,10 +450,12 @@ def write_report(base: str) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url")
-    ap.add_argument("--password", default=os.environ.get("LL_DEMO_PASSWORD", "eval-demo-password"))
+    ap.add_argument("--password", default=os.environ.get("PD_DEMO_PASSWORD", "eval-demo-password"))
     ap.add_argument("--wait", type=int, default=240, help="seconds to wait for one upload to finish processing")
+    ap.add_argument("--demo-login", action="store_true", help="sign in with the server's one-click demo login")
     a = ap.parse_args()
     WAIT_S = a.wait
+    DEMO_LOGIN = a.demo_login
     base = a.base_url or start_local(a.password)
     try:
         run(base, a.password)

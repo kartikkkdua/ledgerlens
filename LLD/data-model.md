@@ -1,6 +1,6 @@
 # Data model
 
-The schema lives in `ledgerlens/db.py` and is created at start-up. The prototype uses SQLite in WAL mode. Every tenant table carries `firm_id` and `client_id` (denormalised on purpose), so each query can filter on both without a join.
+The schema lives in `practice_desk/db.py` and is created at start-up. The prototype uses SQLite in WAL mode. Every tenant table carries `firm_id` and `client_id` (denormalised on purpose), so each query can filter on both without a join.
 
 ```mermaid
 erDiagram

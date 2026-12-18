@@ -7,6 +7,7 @@ pip install -r requirements-dev.txt        # Tesseract 5 must be installed (see 
 python -m pytest -q                        # 39 automated tests, about 1 minute
 python eval/run_eval.py                    # 21 end-to-end checks on a fresh local instance, about 30 s
 python eval/run_eval.py --base-url <url> --password <demo password>   # the same checks against a deployment
+python eval/run_eval.py --base-url <url> --demo-login --wait 900      # ... using one-click demo sign-in (no password)
 ```
 
 The eval script starts from an empty database:
