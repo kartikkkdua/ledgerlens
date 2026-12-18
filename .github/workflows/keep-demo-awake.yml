@@ -1,0 +1,20 @@
+# The demo runs on a free instance that sleeps after 15 minutes without
+# requests. This pings its health check every 10 minutes so reviewers do not
+# wait for a cold start. (GitHub runs scheduled jobs on a best-effort basis;
+# a run can occasionally be delayed.)
+name: Keep demo awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the live demo
+        run: curl -fsS --max-time 120 --retry 2 https://ledgerlens-n123.onrender.com/healthz

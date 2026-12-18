@@ -20,7 +20,7 @@ The eval script starts from an empty database:
 
 Uploads in the eval use a freshly generated invoice each run (`eval/make_samples.py`), so recovery and cache checks never collide with deduplication.
 
-The latest snapshot is [eval/RESULTS.md](eval/RESULTS.md): **21/21 passed** against the Docker image. The table there has the full input, expected and observed values.
+The latest snapshots are [eval/RESULTS.md](eval/RESULTS.md) (**21/21 passed** against the Docker image) and [eval/RESULTS-live.md](eval/RESULTS-live.md) (**21/21 passed** against the live demo on Render's free tier, release v1.0). The table there has the full input, expected and observed values.
 
 ## The checks
 
